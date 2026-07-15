@@ -1,0 +1,7 @@
+.derivedData/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+.env
+**/.env
+server/.env

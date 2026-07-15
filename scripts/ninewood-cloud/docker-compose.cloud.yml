@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ninewood
+      POSTGRES_PASSWORD: ninewood_secret
+      POSTGRES_DB: ninewood
+    volumes:
+      - ninewood_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ninewood']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3001:3001'
+    environment:
+      NODE_ENV: production
+      PORT: '3001'
+      DATABASE_URL: postgresql://ninewood:ninewood_secret@postgres:5432/ninewood?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: https://tothetomorrow.com,https://www.tothetomorrow.com,http://tothetomorrow.com,http://www.tothetomorrow.com,http://8.218.95.92,app://.
+      CAPTCHA_DEV_BYPASS: ${CAPTCHA_DEV_BYPASS:-0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ninewood_uploads:/app/uploads
+
+volumes:
+  ninewood_pgdata:
+  ninewood_uploads:
